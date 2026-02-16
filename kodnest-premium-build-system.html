@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>KodNest Premium Build System – Job Notification Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="./kodnest-premium-build-system.css" />
+</head>
+
+<body>
+  <header class="kn-topbar">
+    <div class="kn-topbar__brand">
+      <div class="kn-topbar__project">KodNest Premium Build System</div>
+      <div class="kn-topbar__sub">Job Notification Tracker</div>
+    </div>
+
+    <button class="kn-nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+      <span class="kn-nav-toggle__bar"></span>
+      <span class="kn-nav-toggle__bar"></span>
+      <span class="kn-nav-toggle__bar"></span>
+    </button>
+
+    <nav class="kn-nav" aria-label="Primary">
+      <a href="#/dashboard" data-route="/dashboard" class="kn-nav__link">Dashboard</a>
+      <a href="#/saved" data-route="/saved" class="kn-nav__link">Saved</a>
+      <a href="#/digest" data-route="/digest" class="kn-nav__link">Digest</a>
+      <a href="#/settings" data-route="/settings" class="kn-nav__link">Settings</a>
+      <a href="#/proof" data-route="/proof" class="kn-nav__link">Proof</a>
+    </nav>
+  </header>
+
+  <main class="kn-page">
+    <section class="kn-context-header" id="route-header">
+      <h1 class="kn-context-header__title" id="route-title"></h1>
+      <p class="kn-context-header__subtitle" id="route-subtitle">
+        This section will be built in the next step.
+      </p>
+    </section>
+
+    <section class="kn-route-content" id="route-content"></section>
+  </main>
+
+  <!-- Job Detail Modal -->
+  <div class="kn-modal" id="job-modal" aria-hidden="true">
+    <div class="kn-modal__overlay"></div>
+    <div class="kn-modal__content">
+      <button class="kn-modal__close" aria-label="Close modal">&times;</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    // Job Dataset (60 realistic Indian tech jobs)
+    const JOB_DATA = [
+      { id: 1, title: "SDE Intern", company: "Amazon", location: "Bangalore", mode: "Hybrid", experience: "Fresher", skills: ["Java", "Python", "AWS"], source: "LinkedIn", postedDaysAgo: 2, salaryRange: "₹15k–₹40k/month Internship", applyUrl: "https://amazon.jobs/en/jobs/12345", description: "Join Amazon's internship program to work on scalable distributed systems. You'll collaborate with senior engineers on real-world projects, learn cloud technologies, and contribute to services used by millions." },
+      { id: 2, title: "Graduate Engineer Trainee", company: "TCS", location: "Mumbai", mode: "Onsite", experience: "Fresher", skills: ["Java", "SQL", "Spring Boot"], source: "Naukri", postedDaysAgo: 5, salaryRange: "3–5 LPA", applyUrl: "https://careers.tcs.com/job/12345", description: "TCS Graduate Engineer Trainee program offers structured learning and hands-on experience in enterprise software development. Work on client projects, learn industry best practices, and grow your career in a supportive environment." },
+      { id: 3, title: "Junior Backend Developer", company: "Razorpay", location: "Bangalore", mode: "Remote", experience: "0-1", skills: ["Node.js", "MongoDB", "Redis"], source: "LinkedIn", postedDaysAgo: 1, salaryRange: "6–10 LPA", applyUrl: "https://razorpay.com/careers/12345", description: "Build scalable payment infrastructure at Razorpay. You'll work on APIs handling millions of transactions, optimize database queries, and ensure high availability. Perfect role for someone passionate about fintech." },
+      { id: 4, title: "Frontend Intern", company: "Flipkart", location: "Bangalore", mode: "Hybrid", experience: "Fresher", skills: ["React", "JavaScript", "CSS"], source: "Indeed", postedDaysAgo: 3, salaryRange: "₹15k–₹40k/month Internship", applyUrl: "https://flipkartcareers.com/job/12345", description: "Create beautiful user experiences for millions of Flipkart customers. Work with React, build reusable components, and learn from a world-class frontend team. Great opportunity to work on India's largest e-commerce platform." },
+      { id: 5, title: "QA Intern", company: "Wipro", location: "Pune", mode: "Onsite", experience: "Fresher", skills: ["Selenium", "Java", "TestNG"], source: "Naukri", postedDaysAgo: 7, salaryRange: "₹15k–₹40k/month Internship", applyUrl: "https://careers.wipro.com/job/12345", description: "Learn software testing methodologies at Wipro. You'll write test cases, automate test suites, and ensure quality across enterprise applications. Structured mentorship and certification opportunities included." },
+      { id: 6, title: "Data Analyst Intern", company: "Swiggy", location: "Bangalore", mode: "Hybrid", experience: "Fresher", skills: ["Python", "SQL", "Pandas"], source: "LinkedIn", postedDaysAgo: 0, salaryRange: "₹15k–₹40k/month Internship", applyUrl: "https://careers.swiggy.com/job/12345", description: "Analyze food delivery data to drive business decisions at Swiggy. Work with large datasets, create visualizations, and help optimize operations. Learn data science in a fast-paced startup environment." },
+      { id: 7, title: "Java Developer (0-1)", company: "Infosys", location: "Hyderabad", mode: "Onsite", experience: "0-1", skills: ["Java", "Spring", "Hibernate"], source: "Naukri", postedDaysAgo: 4, salaryRange: "3–5 LPA", applyUrl: "https://careers.infosys.com/job/12345", description: "Develop enterprise Java applications at Infosys. Work on client projects, learn Spring framework, and build scalable solutions. Comprehensive training program and clear career progression path." },
+      { id: 8, title: "Python Developer (Fresher)", company: "Zoho", location: "Chennai", mode: "Remote", experience: "Fresher", skills: ["Python", "Django", "PostgreSQL"], source: "LinkedIn", postedDaysAgo: 2, salaryRange: "3–5 LPA", applyUrl: "https://zoho.com/careers/job/12345", description: "Build SaaS products at Zoho using Python and Django. Work on products used by millions globally, write clean code, and learn from experienced developers. Remote-first culture with flexible hours." },
+      { id: 9, title: "React Developer (1-3)", company: "PhonePe", location: "Bangalore", mode: "Hybrid", experience: "1-3", skills: ["React", "TypeScript", "Redux"], source: "LinkedIn", postedDaysAgo: 1, salaryRange: "10–18 LPA", applyUrl: "https://phonepe.com/careers/job/12345", description: "Build the frontend for India's leading payments app. Work with React, TypeScript, and modern tooling. High-impact role where your code reaches millions of users daily. Collaborative team and great work-life balance." },
+      { id: 10, title: "Backend Developer", company: "CRED", location: "Bangalore", mode: "Remote", experience: "1-3", skills: ["Node.js", "PostgreSQL", "Redis"], source: "LinkedIn", postedDaysAgo: 0, salaryRange: "10–18 LPA", applyUrl: "https://cred.club/careers/job/12345", description: "Build backend services for CRED's fintech platform. Design APIs, optimize databases, and ensure system reliability. Work with cutting-edge tech in a fast-growing startup. Competitive salary and ESOPs." },
+      { id: 11, title: "Full Stack Intern", company: "Freshworks", location: "Chennai", mode: "Hybrid", experience: "Fresher", skills: ["React", "Ruby", "PostgreSQL"], source: "Indeed", postedDaysAgo: 6, salaryRange: "₹15k–₹40k/month Internship", applyUrl: "https://freshworks.com/careers/job/12345", description: "Learn full-stack development at Freshworks. Build features for SaaS products, work with modern frameworks, and get mentorship from senior engineers. Great culture and learning opportunities." },
+      { id: 12, title: "DevOps Intern", company: "Juspay", location: "Bangalore", mode: "Remote", experience: "Fresher", skills: ["Docker", "Kubernetes", "AWS"], source: "LinkedIn", postedDaysAgo: 3, salaryRange: "₹15k–₹40k/month Internship", applyUrl: "https://juspay.in/careers/job/12345", description: "Learn DevOps practices at Juspay. Work with containerization, cloud infrastructure, and CI/CD pipelines. Hands-on experience with production systems handling millions of transactions." },
+      { id: 13, title: "Mobile Developer (0-1)", company: "Paytm", location: "Noida", mode: "Hybrid", experience: "0-1", skills: ["React Native", "JavaScript", "Redux"], source: "Naukri", postedDaysAgo: 5, salaryRange: "6–10 LPA", applyUrl: "https://paytm.com/careers/job/12345", description: "Build mobile apps for Paytm's ecosystem. Work with React Native, implement new features, and optimize app performance. Impact millions of users in India's digital payments space." },
+      { id: 14, title: "Frontend Developer", company: "Accenture", location: "Gurgaon", mode: "Onsite", experience: "1-3", skills: ["Angular", "TypeScript", "RxJS"], source: "Naukri", postedDaysAgo: 8, salaryRange: "6–10 LPA", applyUrl: "https://accenture.com/careers/job/12345", description: "Develop enterprise frontend applications at Accenture. Work with Angular, build reusable components, and collaborate with global teams. Structured career development and diverse project exposure." },
+      { id: 15, title: "Backend Intern", company: "Capgemini", location: "Pune", mode: "Hybrid", experience: "Fresher", skills: ["Java", "Spring Boot", "MySQL"], source: "Indeed", postedDaysAgo: 4, salaryRange: "₹15k–₹40k/month Internship", applyUrl: "https://capgemini.com/careers/job/12345", description: "Learn backend development at Capgemini. Build REST APIs, work with databases, and understand enterprise architecture. Comprehensive training and certification support provided." },
+      { id: 16, title: "Data Engineer (0-1)", company: "Cognizant", location: "Chennai", mode: "Onsite", experience: "0-1", skills: ["Python", "Spark", "Hadoop"], source: "Naukri", postedDaysAgo: 6, salaryRange: "6–10 LPA", applyUrl: "https://cognizant.com/careers/job/12345", description: "Build data pipelines at Cognizant. Work with big data technologies, process large datasets, and ensure data quality. Learn from experienced data engineers and work on client projects." },
+      { id: 17, title: "UI/UX Intern", company: "Razorpay", location: "Bangalore", mode: "Remote", experience: "Fresher", skills: ["Figma", "React", "CSS"], source: "LinkedIn", postedDaysAgo: 2, salaryRange: "₹15k–₹40k/month Internship", applyUrl: "https://razorpay.com/careers/job/12346", description: "Design beautiful interfaces for Razorpay's products. Work with designers and developers, create prototypes, and learn design systems. Great opportunity to build your portfolio." },
+      { id: 18, title: "SDE Intern", company: "Flipkart", location: "Bangalore", mode: "Hybrid", experience: "Fresher", skills: ["Java", "Spring", "MySQL"], source: "LinkedIn", postedDaysAgo: 1, salaryRange: "₹15k–₹40k/month Internship", applyUrl: "https://flipkartcareers.com/job/12346", description: "Work on Flipkart's e-commerce platform. Build features used by millions, learn scalable architecture, and get mentorship from senior engineers. High-impact internship with potential for full-time conversion." },
+      { id: 19, title: "Full Stack Developer", company: "Swiggy", location: "Bangalore", mode: "Hybrid", experience: "1-3", skills: ["React", "Node.js", "MongoDB"], source: "LinkedIn", postedDaysAgo: 0, salaryRange: "10–18 LPA", applyUrl: "https://careers.swiggy.com/job/12346", description: "Build full-stack features for Swiggy's food delivery platform. Work on both frontend and backend, ship features fast, and impact millions of users. Great culture and competitive compensation." },
+      { id: 20, title: "Backend Developer (0-1)", company: "Zoho", location: "Chennai", mode: "Remote", experience: "0-1", skills: ["Python", "Django", "PostgreSQL"], source: "LinkedIn", postedDaysAgo: 3, salaryRange: "6–10 LPA", applyUrl: "https://zoho.com/careers/job/12346", description: "Develop backend services for Zoho's SaaS products. Write clean Python code, design APIs, and work on scalable systems. Remote-first company with excellent work culture." },
+      { id: 21, title: "Frontend Developer", company: "PhonePe", location: "Bangalore", mode: "Hybrid", experience: "1-3", skills: ["React", "TypeScript", "Webpack"], source: "LinkedIn", postedDaysAgo: 2, salaryRange: "10–18 LPA", applyUrl: "https://phonepe.com/careers/job/12346", description: "Build user interfaces for PhonePe's payment app. Work with React and TypeScript, optimize performance, and ensure great user experience. High-impact role in India's fintech space." },
+      { id: 22, title: "QA Engineer (0-1)", company: "Infosys", location: "Bangalore", mode: "Onsite", experience: "0-1", skills: ["Selenium", "Java", "TestNG"], source: "Naukri", postedDaysAgo: 7, salaryRange: "3–5 LPA", applyUrl: "https://careers.infosys.com/job/12346", description: "Ensure quality of enterprise applications at Infosys. Write test cases, automate testing, and work with development teams. Comprehensive training and clear career path." },
+      { id: 23, title: "DevOps Engineer", company: "Amazon", location: "Bangalore", mode: "Hybrid", experience: "1-3", skills: ["AWS", "Docker", "Terraform"], source: "LinkedIn", postedDaysAgo: 1, salaryRange: "10–18 LPA", applyUrl: "https://amazon.jobs/en/jobs/12346", description: "Manage cloud infrastructure at Amazon. Work with AWS services, automate deployments, and ensure system reliability. Learn from world-class engineers and work on scale." },
+      { id: 24, title: "Data Scientist Intern", company: "Swiggy", location: "Bangalore", mode: "Hybrid", experience: "Fresher", skills: ["Python", "Machine Learning", "SQL"], source: "LinkedIn", postedDaysAgo: 4, salaryRange: "₹15k–₹40k/month Internship", applyUrl: "https://careers.swiggy.com/job/12347", description: "Apply machine learning to food delivery at Swiggy. Build models for demand forecasting, optimize routes, and work with large datasets. Great learning opportunity in data science." },
+      { id: 25, title: "Backend Developer", company: "CRED", location: "Bangalore", mode: "Remote", experience: "1-3", skills: ["Go", "PostgreSQL", "Kafka"], source: "LinkedIn", postedDaysAgo: 0, salaryRange: "10–18 LPA", applyUrl: "https://cred.club/careers/job/12347", description: "Build high-performance backend services at CRED. Work with Go, design distributed systems, and ensure low latency. Fast-paced startup with great engineering culture." },
+      { id: 26, title: "Frontend Intern", company: "Freshworks", location: "Chennai", mode: "Hybrid", experience: "Fresher", skills: ["React", "JavaScript", "CSS"], source: "Indeed", postedDaysAgo: 5, salaryRange: "₹15k–₹40k/month Internship", applyUrl: "https://freshworks.com/careers/job/12346", description: "Build user interfaces for Freshworks' SaaS products. Learn React, work with design systems, and create great user experiences. Supportive team and excellent mentorship." },
+      { id: 27, title: "Full Stack Developer", company: "Juspay", location: "Bangalore", mode: "Remote", experience: "1-3", skills: ["React", "Node.js", "PostgreSQL"], source: "LinkedIn", postedDaysAgo: 2, salaryRange: "10–18 LPA", applyUrl: "https://juspay.in/careers/job/12346", description: "Build full-stack features for Juspay's payment platform. Work on both frontend and backend, ship features fast, and impact millions of transactions. Great engineering culture." },
+      { id: 28, title: "Mobile Developer", company: "Paytm", location: "Noida", mode: "Hybrid", experience: "1-3", skills: ["Android", "Kotlin", "Java"], source: "Naukri", postedDaysAgo: 6, salaryRange: "10–18 LPA", applyUrl: "https://paytm.com/careers/job/12346", description: "Build Android apps for Paytm. Work with Kotlin, implement new features, and optimize app performance. Impact millions of users in India's digital payments ecosystem." },
+      { id: 29, title: "SDE Intern", company: "Amazon", location: "Hyderabad", mode: "Hybrid", experience: "Fresher", skills: ["Java", "AWS", "DynamoDB"], source: "LinkedIn", postedDaysAgo: 3, salaryRange: "₹15k–₹40k/month Internship", applyUrl: "https://amazon.jobs/en/jobs/12347", description: "Work on Amazon's cloud services. Learn distributed systems, work with AWS, and build scalable solutions. Great internship program with potential for full-time offer." },
+      { id: 30, title: "Backend Developer (0-1)", company: "Razorpay", location: "Bangalore", mode: "Remote", experience: "0-1", skills: ["Ruby", "PostgreSQL", "Redis"], source: "LinkedIn", postedDaysAgo: 1, salaryRange: "6–10 LPA", applyUrl: "https://razorpay.com/careers/job/12347", description: "Build payment infrastructure at Razorpay. Work with Ruby, design APIs, and ensure system reliability. Learn from experienced engineers in a fast-growing fintech startup." },
+      { id: 31, title: "Frontend Developer", company: "Flipkart", location: "Bangalore", mode: "Hybrid", experience: "1-3", skills: ["React", "Redux", "TypeScript"], source: "LinkedIn", postedDaysAgo: 0, salaryRange: "10–18 LPA", applyUrl: "https://flipkartcareers.com/job/12347", description: "Build user interfaces for Flipkart's e-commerce platform. Work with React and TypeScript, optimize performance, and create great shopping experiences. High-impact role with millions of users." },
+      { id: 32, title: "QA Engineer", company: "Wipro", location: "Pune", mode: "Onsite", experience: "1-3", skills: ["Selenium", "Java", "Cucumber"], source: "Naukri", postedDaysAgo: 8, salaryRange: "6–10 LPA", applyUrl: "https://careers.wipro.com/job/12346", description: "Ensure quality of enterprise applications at Wipro. Write automated tests, work with testing frameworks, and collaborate with development teams. Structured career growth and diverse projects." },
+      { id: 33, title: "Data Engineer", company: "Swiggy", location: "Bangalore", mode: "Hybrid", experience: "1-3", skills: ["Python", "Spark", "Airflow"], source: "LinkedIn", postedDaysAgo: 2, salaryRange: "10–18 LPA", applyUrl: "https://careers.swiggy.com/job/12348", description: "Build data pipelines for Swiggy's analytics platform. Work with big data technologies, process real-time data, and ensure data quality. Impact business decisions with data." },
+      { id: 34, title: "Full Stack Intern", company: "Zoho", location: "Chennai", mode: "Remote", experience: "Fresher", skills: ["React", "Python", "PostgreSQL"], source: "LinkedIn", postedDaysAgo: 4, salaryRange: "₹15k–₹40k/month Internship", applyUrl: "https://zoho.com/careers/job/12347", description: "Learn full-stack development at Zoho. Build features for SaaS products, work with modern frameworks, and get mentorship. Remote-first company with great culture." },
+      { id: 35, title: "Backend Developer", company: "PhonePe", location: "Bangalore", mode: "Hybrid", experience: "1-3", skills: ["Java", "Spring Boot", "PostgreSQL"], source: "LinkedIn", postedDaysAgo: 1, salaryRange: "10–18 LPA", applyUrl: "https://phonepe.com/careers/job/12347", description: "Build backend services for PhonePe's payment platform. Work with Java and Spring, design APIs, and ensure high availability. High-impact role in India's fintech space." },
+      { id: 36, title: "DevOps Intern", company: "Amazon", location: "Bangalore", mode: "Hybrid", experience: "Fresher", skills: ["AWS", "Docker", "Linux"], source: "LinkedIn", postedDaysAgo: 5, salaryRange: "₹15k–₹40k/month Internship", applyUrl: "https://amazon.jobs/en/jobs/12348", description: "Learn DevOps practices at Amazon. Work with cloud infrastructure, automate deployments, and ensure system reliability. Great learning opportunity with world-class engineers." },
+      { id: 37, title: "Frontend Developer", company: "CRED", location: "Bangalore", mode: "Remote", experience: "1-3", skills: ["React", "Next.js", "TypeScript"], source: "LinkedIn", postedDaysAgo: 0, salaryRange: "10–18 LPA", applyUrl: "https://cred.club/careers/job/12348", description: "Build user interfaces for CRED's fintech platform. Work with React and Next.js, optimize performance, and create great user experiences. Fast-paced startup with great engineering culture." },
+      { id: 38, title: "Backend Developer (0-1)", company: "Juspay", location: "Bangalore", mode: "Remote", experience: "0-1", skills: ["Node.js", "PostgreSQL", "Redis"], source: "LinkedIn", postedDaysAgo: 3, salaryRange: "6–10 LPA", applyUrl: "https://juspay.in/careers/job/12347", description: "Build payment infrastructure at Juspay. Work with Node.js, design APIs, and ensure system reliability. Learn from experienced engineers in a fast-growing fintech startup." },
+      { id: 39, title: "QA Engineer", company: "Accenture", location: "Gurgaon", mode: "Onsite", experience: "1-3", skills: ["Selenium", "Java", "TestNG"], source: "Naukri", postedDaysAgo: 7, salaryRange: "6–10 LPA", applyUrl: "https://accenture.com/careers/job/12346", description: "Ensure quality of enterprise applications at Accenture. Write automated tests, work with testing frameworks, and collaborate with global teams. Structured career development." },
+      { id: 40, title: "Data Analyst", company: "Flipkart", location: "Bangalore", mode: "Hybrid", experience: "1-3", skills: ["Python", "SQL", "Tableau"], source: "LinkedIn", postedDaysAgo: 2, salaryRange: "10–18 LPA", applyUrl: "https://flipkartcareers.com/job/12348", description: "Analyze e-commerce data to drive business decisions at Flipkart. Work with large datasets, create visualizations, and help optimize operations. High-impact role with millions of users." },
+      { id: 41, title: "Full Stack Developer", company: "Swiggy", location: "Bangalore", mode: "Hybrid", experience: "1-3", skills: ["React", "Node.js", "MongoDB"], source: "LinkedIn", postedDaysAgo: 1, salaryRange: "10–18 LPA", applyUrl: "https://careers.swiggy.com/job/12349", description: "Build full-stack features for Swiggy's food delivery platform. Work on both frontend and backend, ship features fast, and impact millions of users. Great culture and competitive compensation." },
+      { id: 42, title: "Mobile Developer (0-1)", company: "PhonePe", location: "Bangalore", mode: "Hybrid", experience: "0-1", skills: ["React Native", "JavaScript", "Redux"], source: "LinkedIn", postedDaysAgo: 4, salaryRange: "6–10 LPA", applyUrl: "https://phonepe.com/careers/job/12348", description: "Build mobile apps for PhonePe's payment platform. Work with React Native, implement new features, and optimize app performance. Impact millions of users in India's fintech space." },
+      { id: 43, title: "Backend Developer", company: "Zoho", location: "Chennai", mode: "Remote", experience: "1-3", skills: ["Python", "Django", "PostgreSQL"], source: "LinkedIn", postedDaysAgo: 0, salaryRange: "10–18 LPA", applyUrl: "https://zoho.com/careers/job/12348", description: "Develop backend services for Zoho's SaaS products. Write clean Python code, design APIs, and work on scalable systems. Remote-first company with excellent work culture." },
+      { id: 44, title: "Frontend Intern", company: "Razorpay", location: "Bangalore", mode: "Remote", experience: "Fresher", skills: ["React", "TypeScript", "CSS"], source: "LinkedIn", postedDaysAgo: 3, salaryRange: "₹15k–₹40k/month Internship", applyUrl: "https://razorpay.com/careers/job/12348", description: "Build user interfaces for Razorpay's payment platform. Learn React and TypeScript, work with design systems, and create great user experiences. Supportive team and excellent mentorship." },
+      { id: 45, title: "SDE Intern", company: "Amazon", location: "Bangalore", mode: "Hybrid", experience: "Fresher", skills: ["Java", "Python", "AWS"], source: "LinkedIn", postedDaysAgo: 2, salaryRange: "₹15k–₹40k/month Internship", applyUrl: "https://amazon.jobs/en/jobs/12349", description: "Join Amazon's internship program to work on scalable distributed systems. You'll collaborate with senior engineers on real-world projects, learn cloud technologies, and contribute to services used by millions." },
+      { id: 46, title: "Backend Developer", company: "CRED", location: "Bangalore", mode: "Remote", experience: "1-3", skills: ["Node.js", "PostgreSQL", "Redis"], source: "LinkedIn", postedDaysAgo: 1, salaryRange: "10–18 LPA", applyUrl: "https://cred.club/careers/job/12349", description: "Build backend services for CRED's fintech platform. Design APIs, optimize databases, and ensure system reliability. Work with cutting-edge tech in a fast-growing startup." },
+      { id: 47, title: "QA Engineer", company: "Infosys", location: "Hyderabad", mode: "Onsite", experience: "1-3", skills: ["Selenium", "Java", "TestNG"], source: "Naukri", postedDaysAgo: 6, salaryRange: "6–10 LPA", applyUrl: "https://careers.infosys.com/job/12347", description: "Ensure quality of enterprise applications at Infosys. Write test cases, automate testing, and work with development teams. Comprehensive training and clear career path." },
+      { id: 48, title: "Full Stack Developer", company: "Swiggy", location: "Bangalore", mode: "Hybrid", experience: "1-3", skills: ["React", "Node.js", "MongoDB"], source: "LinkedIn", postedDaysAgo: 0, salaryRange: "10–18 LPA", applyUrl: "https://careers.swiggy.com/job/12350", description: "Build full-stack features for Swiggy's food delivery platform. Work on both frontend and backend, ship features fast, and impact millions of users. Great culture and competitive compensation." },
+      { id: 49, title: "DevOps Engineer", company: "PhonePe", location: "Bangalore", mode: "Hybrid", experience: "1-3", skills: ["AWS", "Docker", "Kubernetes"], source: "LinkedIn", postedDaysAgo: 2, salaryRange: "10–18 LPA", applyUrl: "https://phonepe.com/careers/job/12349", description: "Manage cloud infrastructure at PhonePe. Work with AWS services, automate deployments, and ensure system reliability. High-impact role in India's fintech space." },
+      { id: 50, title: "Backend Developer (0-1)", company: "Flipkart", location: "Bangalore", mode: "Hybrid", experience: "0-1", skills: ["Java", "Spring Boot", "MySQL"], source: "LinkedIn", postedDaysAgo: 4, salaryRange: "6–10 LPA", applyUrl: "https://flipkartcareers.com/job/12349", description: "Build backend services for Flipkart's e-commerce platform. Work with Java and Spring, design APIs, and ensure scalability. Learn from experienced engineers." },
+      { id: 51, title: "Frontend Developer", company: "Zoho", location: "Chennai", mode: "Remote", experience: "1-3", skills: ["React", "TypeScript", "CSS"], source: "LinkedIn", postedDaysAgo: 3, salaryRange: "10–18 LPA", applyUrl: "https://zoho.com/careers/job/12349", description: "Build user interfaces for Zoho's SaaS products. Work with React and TypeScript, optimize performance, and create great user experiences. Remote-first company with great culture." },
+      { id: 52, title: "Data Engineer", company: "Razorpay", location: "Bangalore", mode: "Remote", experience: "1-3", skills: ["Python", "Spark", "PostgreSQL"], source: "LinkedIn", postedDaysAgo: 1, salaryRange: "10–18 LPA", applyUrl: "https://razorpay.com/careers/job/12349", description: "Build data pipelines for Razorpay's analytics platform. Work with big data technologies, process real-time data, and ensure data quality. Impact business decisions with data." },
+      { id: 53, title: "Mobile Developer", company: "Paytm", location: "Noida", mode: "Hybrid", experience: "1-3", skills: ["Android", "Kotlin", "Java"], source: "Naukri", postedDaysAgo: 5, salaryRange: "10–18 LPA", applyUrl: "https://paytm.com/careers/job/12347", description: "Build Android apps for Paytm. Work with Kotlin, implement new features, and optimize app performance. Impact millions of users in India's digital payments ecosystem." },
+      { id: 54, title: "Backend Developer", company: "Juspay", location: "Bangalore", mode: "Remote", experience: "1-3", skills: ["Go", "PostgreSQL", "Kafka"], source: "LinkedIn", postedDaysAgo: 0, salaryRange: "10–18 LPA", applyUrl: "https://juspay.in/careers/job/12348", description: "Build high-performance backend services at Juspay. Work with Go, design distributed systems, and ensure low latency. Fast-paced startup with great engineering culture." },
+      { id: 55, title: "Full Stack Developer", company: "CRED", location: "Bangalore", mode: "Remote", experience: "1-3", skills: ["React", "Node.js", "PostgreSQL"], source: "LinkedIn", postedDaysAgo: 2, salaryRange: "10–18 LPA", applyUrl: "https://cred.club/careers/job/12350", description: "Build full-stack features for CRED's fintech platform. Work on both frontend and backend, ship features fast, and impact millions of users. Great engineering culture." },
+      { id: 56, title: "QA Engineer", company: "Wipro", location: "Pune", mode: "Onsite", experience: "1-3", skills: ["Selenium", "Java", "Cucumber"], source: "Naukri", postedDaysAgo: 8, salaryRange: "6–10 LPA", applyUrl: "https://careers.wipro.com/job/12347", description: "Ensure quality of enterprise applications at Wipro. Write automated tests, work with testing frameworks, and collaborate with development teams. Structured career growth." },
+      { id: 57, title: "Frontend Developer", company: "PhonePe", location: "Bangalore", mode: "Hybrid", experience: "1-3", skills: ["React", "TypeScript", "Redux"], source: "LinkedIn", postedDaysAgo: 1, salaryRange: "10–18 LPA", applyUrl: "https://phonepe.com/careers/job/12350", description: "Build user interfaces for PhonePe's payment app. Work with React and TypeScript, optimize performance, and ensure great user experience. High-impact role in India's fintech space." },
+      { id: 58, title: "Backend Developer", company: "Swiggy", location: "Bangalore", mode: "Hybrid", experience: "1-3", skills: ["Node.js", "MongoDB", "Redis"], source: "LinkedIn", postedDaysAgo: 0, salaryRange: "10–18 LPA", applyUrl: "https://careers.swiggy.com/job/12351", description: "Build backend services for Swiggy's food delivery platform. Work with Node.js, design APIs, and ensure high availability. Impact millions of users daily." },
+      { id: 59, title: "DevOps Engineer", company: "Amazon", location: "Bangalore", mode: "Hybrid", experience: "1-3", skills: ["AWS", "Docker", "Terraform"], source: "LinkedIn", postedDaysAgo: 3, salaryRange: "10–18 LPA", applyUrl: "https://amazon.jobs/en/jobs/12350", description: "Manage cloud infrastructure at Amazon. Work with AWS services, automate deployments, and ensure system reliability. Learn from world-class engineers and work on scale." },
+      { id: 60, title: "Full Stack Developer", company: "Flipkart", location: "Bangalore", mode: "Hybrid", experience: "1-3", skills: ["React", "Java", "MySQL"], source: "LinkedIn", postedDaysAgo: 2, salaryRange: "10–18 LPA", applyUrl: "https://flipkartcareers.com/job/12350", description: "Build full-stack features for Flipkart's e-commerce platform. Work on both frontend and backend, ship features fast, and impact millions of users. High-impact role with great learning opportunities." }
+    ];
+
+    // Utility functions
+    function getSavedJobs() {
+      const saved = localStorage.getItem('savedJobs');
+      return saved ? JSON.parse(saved) : [];
+    }
+
+    function saveJob(jobId) {
+      const saved = getSavedJobs();
+      if (!saved.includes(jobId)) {
+        saved.push(jobId);
+        localStorage.setItem('savedJobs', JSON.stringify(saved));
+      }
+    }
+
+    function removeSavedJob(jobId) {
+      const saved = getSavedJobs();
+      const filtered = saved.filter(id => id !== jobId);
+      localStorage.setItem('savedJobs', JSON.stringify(filtered));
+    }
+
+    function isJobSaved(jobId) {
+      return getSavedJobs().includes(jobId);
+    }
+
+    // Status Management
+    const STATUS_KEY = 'jobTrackerStatus';
+    const STATUS_UPDATES_KEY = 'jobTrackerStatusUpdates';
+
+    function getJobStatus(jobId) {
+      const allStatus = JSON.parse(localStorage.getItem(STATUS_KEY) || '{}');
+      return allStatus[jobId] || 'Not Applied';
+    }
+
+    function setJobStatus(jobId, status) {
+      const allStatus = JSON.parse(localStorage.getItem(STATUS_KEY) || '{}');
+
+      // Update status
+      allStatus[jobId] = status;
+      localStorage.setItem(STATUS_KEY, JSON.stringify(allStatus));
+
+      // Log update for digest
+      const updates = JSON.parse(localStorage.getItem(STATUS_UPDATES_KEY) || '[]');
+      updates.unshift({
+        jobId: jobId,
+        status: status,
+        timestamp: new Date().toISOString()
+      });
+      // Keep last 50 updates
+      if (updates.length > 50) updates.pop();
+      localStorage.setItem(STATUS_UPDATES_KEY, JSON.stringify(updates));
+
+      showToast('Status updated: ' + status);
+    }
+
+    function getRecentStatusUpdates() {
+      return JSON.parse(localStorage.getItem(STATUS_UPDATES_KEY) || '[]');
+    }
+
+    // Toast Notification
+    function showToast(message) {
+      let container = document.querySelector('.kn-toast-container');
+      if (!container) {
+        container = document.createElement('div');
+        container.className = 'kn-toast-container';
+        document.body.appendChild(container);
+      }
+
+      const toast = document.createElement('div');
+      toast.className = 'kn-toast';
+      toast.innerHTML = `
+        <div class="kn-toast__content">
+          <div class="kn-toast__title">Notification</div>
+          <div class="kn-toast__msg">${message}</div>
+        </div>
+      `;
+
+      container.appendChild(toast);
+
+      // Trigger animation
+      requestAnimationFrame(() => {
+        toast.classList.add('show');
+      });
+
+      // Remove after 3 seconds
+      setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function formatDaysAgo(days) {
+      if (days === 0) return "Today";
+      if (days === 1) return "1 day ago";
+      return days + " days ago";
+    }
+
+    // Preferences
+    const PREFERENCES_KEY = 'jobTrackerPreferences';
+
+    function getDefaultPreferences() {
+      return {
+        roleKeywords: [],
+        preferredLocations: [],
+        preferredModes: [],
+        experienceLevel: '',
+        skills: [],
+        minMatchScore: 40,
+      };
+    }
+
+    function getPreferences() {
+      const raw = localStorage.getItem(PREFERENCES_KEY);
+      if (!raw) return getDefaultPreferences();
+      try {
+        const parsed = JSON.parse(raw);
+        return Object.assign(getDefaultPreferences(), parsed || {});
+      } catch (e) {
+        return getDefaultPreferences();
+      }
+    }
+
+    function savePreferences(prefs) {
+      localStorage.setItem(PREFERENCES_KEY, JSON.stringify(prefs));
+    }
+
+    function hasPreferences() {
+      return !!localStorage.getItem(PREFERENCES_KEY);
+    }
+
+    function parseCommaSeparated(input) {
+      if (!input) return [];
+      return input
+        .split(',')
+        .map(function (item) { return item.trim().toLowerCase(); })
+        .filter(function (item) { return item.length > 0; });
+    }
+
+    // Match scoring
+    function computeMatchScore(job, prefs) {
+      var score = 0;
+      var title = (job.title || '').toLowerCase();
+      var description = (job.description || '').toLowerCase();
+      var roleKeywords = prefs.roleKeywords || [];
+      var userSkills = prefs.skills || [];
+      var preferredLocations = prefs.preferredLocations || [];
+      var preferredModes = prefs.preferredModes || [];
+      var experienceLevel = prefs.experienceLevel || '';
+
+      // +25 if any roleKeyword appears in job.title (case-insensitive)
+      if (roleKeywords.length > 0) {
+        var titleMatch = roleKeywords.some(function (kw) { return title.indexOf(kw) !== -1; });
+        if (titleMatch) score += 25;
+      }
+
+      // +15 if any roleKeyword appears in job.description
+      if (roleKeywords.length > 0) {
+        var descMatch = roleKeywords.some(function (kw) { return description.indexOf(kw) !== -1; });
+        if (descMatch) score += 15;
+      }
+
+      // +15 if job.location matches preferredLocations
+      if (preferredLocations.length > 0) {
+        if (preferredLocations.indexOf(job.location) !== -1) {
+          score += 15;
+        }
+      }
+
+      // +10 if job.mode matches preferredMode (any selected)
+      if (preferredModes.length > 0) {
+        if (preferredModes.indexOf(job.mode) !== -1) {
+          score += 10;
+        }
+      }
+
+      // +10 if job.experience matches experienceLevel
+      if (experienceLevel) {
+        if (job.experience === experienceLevel) {
+          score += 10;
+        }
+      }
+
+      // +15 if overlap between job.skills and user.skills (any match)
+      if (userSkills.length > 0) {
+        var jobSkillsLower = (job.skills || []).map(function (s) { return (s || '').toLowerCase(); });
+        var overlap = userSkills.some(function (s) { return jobSkillsLower.indexOf(s) !== -1; });
+        if (overlap) score += 15;
+      }
+
+      // +5 if postedDaysAgo <= 2
+      if (job.postedDaysAgo <= 2) {
+        score += 5;
+      }
+
+      // +5 if source is LinkedIn
+      if (job.source === 'LinkedIn') {
+        score += 5;
+      }
+
+      if (score > 100) score = 100;
+      if (score < 0) score = 0;
+      return score;
+    }
+
+    function getMatchBadgeClass(score) {
+      if (score >= 80) return 'kn-badge--match-strong';
+      if (score >= 60) return 'kn-badge--match-medium';
+      if (score >= 40) return 'kn-badge--match-neutral';
+      return 'kn-badge--match-weak';
+    }
+
+    function getStatusBadgeClass(status) {
+      if (status === 'Applied') return 'kn-badge--status-applied';
+      if (status === 'Rejected') return 'kn-badge--status-rejected';
+      if (status === 'Selected') return 'kn-badge--status-selected';
+      return '';
+    }
+
+    function parseSalaryValue(range) {
+      if (!range) return 0;
+      var match = range.match(/\d+/);
+      if (!match) return 0;
+      return parseInt(match[0], 10) || 0;
+    }
+
+    // Filter and sort functions
+    function filterJobs(jobs, filters) {
+      let filtered = [...jobs];
+
+      if (filters.keyword) {
+        const kw = filters.keyword.toLowerCase();
+        filtered = filtered.filter(job =>
+          job.title.toLowerCase().includes(kw) ||
+          job.company.toLowerCase().includes(kw)
+        );
+      }
+
+      if (filters.location && filters.location !== 'All') {
+        filtered = filtered.filter(job => job.location === filters.location);
+      }
+
+      if (filters.mode && filters.mode !== 'All') {
+        filtered = filtered.filter(job => job.mode === filters.mode);
+      }
+
+      if (filters.experience && filters.experience !== 'All') {
+        filtered = filtered.filter(job => job.experience === filters.experience);
+      }
+
+      if (filters.source && filters.source !== 'All') {
+        filtered = filtered.filter(job => job.source === filters.source);
+      }
+
+      if (filters.status && filters.status !== 'All') {
+        filtered = filtered.filter(job => getJobStatus(job.id) === filters.status);
+      }
+
+      return filtered;
+    }
+
+    function getUniqueValues(jobs, field) {
+      const values = [...new Set(jobs.map(job => job[field]))];
+      return values.sort();
+    }
+
+    // Test Checklist Management
+    const TEST_STATUS_KEY = 'jobTrackerTestStatus';
+    const TEST_ITEMS = [
+      { id: 'prefs-persist', label: 'Preferences persist after refresh', tip: 'Change settings (e.g., threshold), refresh the page, and verify values and banner reflect saved preferences.' },
+      { id: 'match-score', label: 'Match score calculates correctly', tip: 'Enable threshold, inspect badges and sorting; higher skill/recency should yield higher scores.' },
+      { id: 'matches-toggle', label: '\"Show only matches\" toggle works', tip: 'Toggle on to hide non-matching jobs; toggle off to show all again.' },
+      { id: 'save-persist', label: 'Save job persists after refresh', tip: 'Click Save on a job, refresh, and confirm it remains saved and appears under Saved.' },
+      { id: 'apply-tab', label: 'Apply opens in new tab', tip: 'Click Apply; confirm the job link opens in a new browser tab.' },
+      { id: 'status-persist', label: 'Status update persists after refresh', tip: 'Set status to Applied/Rejected/Selected; refresh; the badge and selected status should remain.' },
+      { id: 'status-filter', label: 'Status filter works correctly', tip: 'Use Status filter = Applied; only Applied jobs should be visible, others filtered out.' },
+      { id: 'digest-score', label: 'Digest generates top 10 by score', tip: 'Generate digest; confirm exactly 10 entries sorted by score desc then recency.' },
+      { id: 'digest-persist', label: 'Digest persists for the day', tip: 'After generating digest, refresh; the same list should remain for today.' },
+      { id: 'no-console-errors', label: 'No console errors on main pages', tip: 'Open DevTools console; navigate Dashboard, Saved, Digest, Settings; no errors should appear.' }
+    ];
+
+    function getTestStatus() {
+      return JSON.parse(localStorage.getItem(TEST_STATUS_KEY) || '{}');
+    }
+
+    function setTestStatus(id, checked) {
+      const status = getTestStatus();
+      if (checked) {
+        status[id] = true;
+      } else {
+        delete status[id];
+      }
+      localStorage.setItem(TEST_STATUS_KEY, JSON.stringify(status));
+    }
+
+    function resetTestStatus() {
+      localStorage.removeItem(TEST_STATUS_KEY);
+    }
+
+    function isShipLocked() {
+      const status = getTestStatus();
+      return TEST_ITEMS.some(item => !status[item.id]);
+    }
+
+    function getPassCount() {
+      const status = getTestStatus();
+      return TEST_ITEMS.filter(item => status[item.id]).length;
+    }
+
+    // Render functions
+    function renderJobCard(job, showSaveButton = true, matchScore) {
+      const saved = isJobSaved(job.id);
+      const status = getJobStatus(job.id);
+
+      const hasScore = typeof matchScore === 'number';
+      const badgeClass = hasScore ? getMatchBadgeClass(matchScore) : '';
+      const matchLabel = hasScore ? ('Match ' + matchScore + '%') : '';
+
+      const statusBadgeClass = getStatusBadgeClass(status);
+
+      return `
+        <div class="kn-job-card">
+          <div class="kn-job-card__header">
+            <div>
+              <h3 class="kn-job-card__title">${job.title}</h3>
+              <p class="kn-job-card__company">${job.company}</p>
+            </div>
+            <div class="kn-job-card__badges">
+              ${status !== 'Not Applied' ? `<span class="kn-badge ${statusBadgeClass}">${status}</span>` : ''}
+              ${hasScore ? `<span class="kn-badge ${badgeClass}">${matchLabel}</span>` : ''}
+              <span class="kn-badge kn-badge--source">${job.source}</span>
+            </div>
+          </div>
+          <div class="kn-job-card__meta">
+            <span class="kn-job-card__meta-item">${job.location}</span>
+            <span class="kn-job-card__meta-sep">•</span>
+            <span class="kn-job-card__meta-item">${job.mode}</span>
+            <span class="kn-job-card__meta-sep">•</span>
+            <span class="kn-job-card__meta-item">${job.experience}</span>
+          </div>
+          <div class="kn-job-card__details">
+            <span class="kn-job-card__salary">${job.salaryRange}</span>
+            <span class="kn-job-card__posted">${formatDaysAgo(job.postedDaysAgo)}</span>
+          </div>
+          
+          <div class="kn-status-group">
+            <button class="kn-status-btn ${status === 'Not Applied' ? 'active' : ''}" data-action="set-status" data-status="Not Applied" data-job-id="${job.id}">Not Applied</button>
+            <button class="kn-status-btn ${status === 'Applied' ? 'active' : ''}" data-action="set-status" data-status="Applied" data-job-id="${job.id}">Applied</button>
+            <button class="kn-status-btn ${status === 'Rejected' ? 'active' : ''}" data-action="set-status" data-status="Rejected" data-job-id="${job.id}">Rejected</button>
+            <button class="kn-status-btn ${status === 'Selected' ? 'active' : ''}" data-action="set-status" data-status="Selected" data-job-id="${job.id}">Selected</button>
+          </div>
+
+          <div class="kn-job-card__actions">
+            <button class="kn-button kn-button--secondary" data-action="view" data-job-id="${job.id}">View</button>
+            ${showSaveButton ? (saved ?
+          `<button class="kn-button kn-button--secondary" data-action="unsave" data-job-id="${job.id}">Unsave</button>` :
+          `<button class="kn-button kn-button--secondary" data-action="save" data-job-id="${job.id}">Save</button>`
+        ) : ''}
+            <button class="kn-button kn-button--primary" data-action="apply" data-job-url="${job.applyUrl}">Apply</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderJobModal(job) {
+      return `
+        <div class="kn-job-modal">
+          <h2 class="kn-job-modal__title">${job.title}</h2>
+          <p class="kn-job-modal__company">${job.company}</p>
+          <div class="kn-job-modal__meta">
+            <span>${job.location}</span>
+            <span>•</span>
+            <span>${job.mode}</span>
+            <span>•</span>
+            <span>${job.experience}</span>
+            <span>•</span>
+            <span>${job.salaryRange}</span>
+          </div>
+          <div class="kn-job-modal__skills">
+            <strong>Skills:</strong>
+            ${job.skills.map(skill => `<span class="kn-job-modal__skill">${skill}</span>`).join('')}
+          </div>
+          <div class="kn-job-modal__description">
+            <strong>Description:</strong>
+            <p>${job.description}</p>
+          </div>
+          <div class="kn-job-modal__actions">
+            <button class="kn-button kn-button--primary" data-action="apply-modal" data-job-url="${job.applyUrl}">Apply Now</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFilters(jobs) {
+      const locations = getUniqueValues(jobs, 'location');
+      const modes = getUniqueValues(jobs, 'mode');
+      const experiences = getUniqueValues(jobs, 'experience');
+      const sources = getUniqueValues(jobs, 'source');
+
+      return `
+        <div class="kn-filters">
+          <div class="kn-field">
+            <label class="kn-field__label" for="filter-keyword">Search</label>
+            <input id="filter-keyword" class="kn-input" type="text" placeholder="Job title or company..." />
+          </div>
+          <div class="kn-field">
+            <label class="kn-field__label" for="filter-status">Status</label>
+            <select id="filter-status" class="kn-input">
+              <option>All</option>
+              <option>Not Applied</option>
+              <option>Applied</option>
+              <option>Rejected</option>
+              <option>Selected</option>
+            </select>
+          </div>
+          <div class="kn-field">
+            <label class="kn-field__label" for="filter-location">Location</label>
+            <select id="filter-location" class="kn-input">
+              <option>All</option>
+              ${locations.map(loc => `<option>${loc}</option>`).join('')}
+            </select>
+          </div>
+          <div class="kn-field">
+            <label class="kn-field__label" for="filter-mode">Mode</label>
+            <select id="filter-mode" class="kn-input">
+              <option>All</option>
+              ${modes.map(mode => `<option>${mode}</option>`).join('')}
+            </select>
+          </div>
+          <div class="kn-field">
+            <label class="kn-field__label" for="filter-experience">Experience</label>
+            <select id="filter-experience" class="kn-input">
+              <option>All</option>
+              ${experiences.map(exp => `<option>${exp}</option>`).join('')}
+            </select>
+          </div>
+          <div class="kn-field">
+            <label class="kn-field__label" for="filter-source">Source</label>
+            <select id="filter-source" class="kn-input">
+              <option>All</option>
+              ${sources.map(src => `<option>${src}</option>`).join('')}
+            </select>
+          </div>
+          <div class="kn-field">
+            <label class="kn-field__label" for="filter-sort">Sort</label>
+            <select id="filter-sort" class="kn-input">
+              <option>Latest</option>
+              <option>Match score</option>
+              <option>Salary</option>
+            </select>
+          </div>
+        </div>
+      `;
+    }
+
+    // Modal functions
+    function openModal(job) {
+      const modal = document.getElementById('job-modal');
+      const modalBody = document.getElementById('modal-body');
+      if (modal && modalBody) {
+        modalBody.innerHTML = renderJobModal(job);
+        modal.setAttribute('aria-hidden', 'false');
+        modal.classList.add('kn-modal--open');
+
+        // Attach event listeners
+        const applyBtn = modalBody.querySelector('[data-action="apply-modal"]');
+        if (applyBtn) {
+          applyBtn.addEventListener('click', () => {
+            // Simulate "Applied" status on click
+            setJobStatus(job.id, 'Applied');
+            // Update main view if visible
+            const cardBtn = document.querySelector(`.kn-status-btn[data-job-id="${job.id}"][data-status="Applied"]`);
+            if (cardBtn) cardBtn.click(); // Trigger update via existing flow if possible, or just reload. 
+            // Actually, since we just set status, we should probably let the user manually change it in the dashboard, 
+            // or auto-set it. For now, let's keep it manual in the modal, but just open URL.
+            window.open(applyBtn.getAttribute('data-job-url'), '_blank');
+          });
+        }
+      }
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('job-modal');
+      if (modal) {
+        modal.setAttribute('aria-hidden', 'true');
+        modal.classList.remove('kn-modal--open');
+      }
+    }
+
+    // Main app logic
+    (function () {
+      const routes = {
+        "/": {
+          title: "Stop Missing The Right Jobs.",
+          subtitle: "Precision-matched job discovery delivered daily at 9AM.",
+          template: function () {
+            return (
+              '<div class="kn-hero">' +
+              '  <div class="kn-card kn-hero__card">' +
+              '    <p class="kn-card__body">Calm, precise tracking for roles that actually fit your direction.</p>' +
+              '    <button class="kn-button kn-button--primary" type="button" data-cta="start-tracking">Start Tracking</button>' +
+              "  </div>" +
+              "</div>"
+            );
+          },
+        },
+        "/dashboard": {
+          title: "Dashboard",
+          subtitle: "Browse and filter job opportunities that match your preferences.",
+          template: function () {
+            const filtersHtml = renderFilters(JOB_DATA);
+            return (
+              '<div id="match-banner"></div>' +
+              '<div class="kn-match-toggle">' +
+              '  <label class="kn-match-toggle__label">' +
+              '    <input type="checkbox" id="filter-only-matches" class="kn-match-toggle__checkbox" />' +
+              '    <span>Show only jobs above my threshold</span>' +
+              '  </label>' +
+              '</div>' +
+              filtersHtml +
+              '<div class="kn-jobs-grid" id="jobs-container"></div>'
+            );
+          },
+          onRender: function () {
+            const filters = {
+              keyword: '',
+              location: 'All',
+              mode: 'All',
+              experience: 'All',
+              source: 'All',
+              status: 'All',
+              sort: 'Latest',
+              onlyMatches: false,
+            };
+
+            function updateBanner() {
+              const bannerEl = document.getElementById('match-banner');
+              if (!bannerEl) return;
+              if (!hasPreferences()) {
+                bannerEl.innerHTML =
+                  '<div class="kn-card kn-banner">' +
+                  '  <p class="kn-card__body">Set your preferences to activate intelligent matching.</p>' +
+                  '</div>';
+              } else {
+                bannerEl.innerHTML = '';
+              }
+            }
+
+            function updateJobs() {
+              const container = document.getElementById('jobs-container');
+              if (!container) return;
+
+              const prefs = getPreferences();
+              const threshold = typeof prefs.minMatchScore === 'number' ? prefs.minMatchScore : 40;
+
+              let filtered = filterJobs(JOB_DATA, filters);
+
+              // Compute scores
+              let scored = filtered.map(function (job) {
+                const score = computeMatchScore(job, prefs);
+                return { job: job, score: score };
+              });
+
+              // Apply "only matches" threshold
+              if (filters.onlyMatches) {
+                scored = scored.filter(function (item) { return item.score >= threshold; });
+              }
+
+              // Sorting
+              if (filters.sort === 'Latest') {
+                scored.sort(function (a, b) { return a.job.postedDaysAgo - b.job.postedDaysAgo; });
+              } else if (filters.sort === 'Match score') {
+                scored.sort(function (a, b) { return b.score - a.score; });
+              } else if (filters.sort === 'Salary') {
+                scored.sort(function (a, b) {
+                  return parseSalaryValue(b.job.salaryRange) - parseSalaryValue(a.job.salaryRange);
+                });
+              }
+
+              if (scored.length === 0) {
+                container.innerHTML =
+                  '<div class="kn-card kn-empty">' +
+                  '  <h2 class="kn-card__title">No roles match your criteria</h2>' +
+                  '  <p class="kn-card__body">No roles match your criteria. Adjust filters or lower your threshold to see more options.</p>' +
+                  '</div>';
+                return;
+              }
+
+              container.innerHTML = scored
+                .map(function (item) { return renderJobCard(item.job, true, item.score); })
+                .join('');
+
+              // Attach event listeners
+              container.querySelectorAll('[data-action="view"]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                  const jobId = parseInt(btn.getAttribute('data-job-id'), 10);
+                  const job = JOB_DATA.find(function (j) { return j.id === jobId; });
+                  if (job) openModal(job);
+                });
+              });
+
+              container.querySelectorAll('[data-action="save"]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                  const jobId = parseInt(btn.getAttribute('data-job-id'), 10);
+                  saveJob(jobId);
+                  updateJobs();
+                });
+              });
+
+              container.querySelectorAll('[data-action="unsave"]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                  const jobId = parseInt(btn.getAttribute('data-job-id'), 10);
+                  removeSavedJob(jobId);
+                  updateJobs();
+                });
+              });
+
+              container.querySelectorAll('[data-action="apply"]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                  window.open(btn.getAttribute('data-job-url'), '_blank');
+                });
+              });
+
+              // Status listeners
+              container.querySelectorAll('[data-action="set-status"]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                  const jobId = parseInt(btn.getAttribute('data-job-id'), 10);
+                  const status = btn.getAttribute('data-status');
+                  setJobStatus(jobId, status);
+                  updateJobs();
+                });
+              });
+            }
+
+            // Filter event listeners
+            const keywordInput = document.getElementById('filter-keyword');
+            const locationSelect = document.getElementById('filter-location');
+            const modeSelect = document.getElementById('filter-mode');
+            const experienceSelect = document.getElementById('filter-experience');
+            const sourceSelect = document.getElementById('filter-source');
+            const statusSelect = document.getElementById('filter-status');
+            const sortSelect = document.getElementById('filter-sort');
+            const onlyMatchesToggle = document.getElementById('filter-only-matches');
+
+            if (keywordInput) {
+              keywordInput.addEventListener('input', function (e) {
+                filters.keyword = e.target.value;
+                updateJobs();
+              });
+            }
+
+            if (locationSelect) {
+              locationSelect.addEventListener('change', function (e) {
+                filters.location = e.target.value;
+                updateJobs();
+              });
+            }
+
+            if (modeSelect) {
+              modeSelect.addEventListener('change', function (e) {
+                filters.mode = e.target.value;
+                updateJobs();
+              });
+            }
+
+            if (experienceSelect) {
+              experienceSelect.addEventListener('change', function (e) {
+                filters.experience = e.target.value;
+                updateJobs();
+              });
+            }
+
+            if (sourceSelect) {
+              sourceSelect.addEventListener('change', function (e) {
+                filters.source = e.target.value;
+                updateJobs();
+              });
+            }
+
+            if (statusSelect) {
+              statusSelect.addEventListener('change', function (e) {
+                filters.status = e.target.value;
+                updateJobs();
+              });
+            }
+
+            if (sortSelect) {
+              sortSelect.addEventListener('change', function (e) {
+                filters.sort = e.target.value;
+                updateJobs();
+              });
+            }
+
+            if (onlyMatchesToggle) {
+              onlyMatchesToggle.addEventListener('change', function (e) {
+                filters.onlyMatches = e.target.checked;
+                updateJobs();
+              });
+            }
+
+            updateBanner();
+            updateJobs();
+          }
+        },
+        "/settings": {
+          title: "Notification settings",
+          subtitle: "Define how your job notifications should behave.",
+          template: function () {
+            const locations = getUniqueValues(JOB_DATA, 'location');
+            return (
+              '<div class="kn-card kn-settings">' +
+              '  <h2 class="kn-card__title">Preferences</h2>' +
+              '  <p class="kn-card__body">Set your preferences once. Matching and scoring will adapt automatically.</p>' +
+              '  <div class="kn-settings__grid">' +
+              '    <div class="kn-field">' +
+              '      <label class="kn-field__label" for="pref-role-keywords">Role keywords (comma-separated)</label>' +
+              '      <input id="pref-role-keywords" class="kn-input" placeholder="e.g. SDE Intern, React Developer" />' +
+              "    </div>" +
+              '    <div class="kn-field">' +
+              '      <label class="kn-field__label" for="pref-locations">Preferred locations</label>' +
+              '      <select id="pref-locations" class="kn-input" multiple size="4">' +
+              locations.map(function (loc) { return '<option value=\"' + loc + '\">' + loc + '</option>'; }).join('') +
+              "      </select>" +
+              "    </div>" +
+              '    <div class="kn-field">' +
+              '      <span class="kn-field__label">Preferred mode</span>' +
+              '      <div class="kn-mode-options">' +
+              '        <label class="kn-mode-option"><input type="checkbox" name="pref-mode" value="Remote" /> <span>Remote</span></label>' +
+              '        <label class="kn-mode-option"><input type="checkbox" name="pref-mode" value="Hybrid" /> <span>Hybrid</span></label>' +
+              '        <label class="kn-mode-option"><input type="checkbox" name="pref-mode" value="Onsite" /> <span>Onsite</span></label>' +
+              '      </div>' +
+              "    </div>" +
+              '    <div class="kn-field">' +
+              '      <label class="kn-field__label" for="pref-experience">Experience level</label>' +
+              '      <select id="pref-experience" class="kn-input">' +
+              '        <option value="">Any</option>' +
+              '        <option value="Fresher">Fresher</option>' +
+              '        <option value="0-1">0-1</option>' +
+              '        <option value="1-3">1-3</option>' +
+              '        <option value="3-5">3-5</option>' +
+              "      </select>" +
+              "    </div>" +
+              '    <div class="kn-field">' +
+              '      <label class="kn-field__label" for="pref-skills">Skills (comma-separated)</label>' +
+              '      <input id="pref-skills" class="kn-input" placeholder="e.g. React, Java, SQL" />' +
+              "    </div>" +
+              '    <div class="kn-field">' +
+              '      <label class="kn-field__label" for="pref-min-score">Minimum match score</label>' +
+              '      <input id="pref-min-score" type="range" min="0" max="100" value="40" class="kn-input kn-range" />' +
+              '      <div class="kn-range__value" id="pref-min-score-value">40</div>' +
+              "    </div>" +
+              "  </div>" +
+              '  <div class="kn-settings__actions">' +
+              '    <button class="kn-button kn-button--primary" type="button" id="pref-save">Save preferences</button>' +
+              "  </div>" +
+              "</div>"
+            );
+          },
+          onRender: function () {
+            var prefs = getPreferences();
+
+            var roleInput = document.getElementById('pref-role-keywords');
+            var locationsSelect = document.getElementById('pref-locations');
+            var modeCheckboxes = Array.prototype.slice.call(document.querySelectorAll('input[name=\"pref-mode\"]'));
+            var experienceSelect = document.getElementById('pref-experience');
+            var skillsInput = document.getElementById('pref-skills');
+            var minScoreInput = document.getElementById('pref-min-score');
+            var minScoreValue = document.getElementById('pref-min-score-value');
+            var saveButton = document.getElementById('pref-save');
+
+            // Prefill
+            if (roleInput && prefs.roleKeywords) {
+              roleInput.value = prefs.roleKeywords.join(', ');
+            }
+            if (locationsSelect && prefs.preferredLocations) {
+              Array.prototype.forEach.call(locationsSelect.options, function (opt) {
+                opt.selected = prefs.preferredLocations.indexOf(opt.value) !== -1;
+              });
+            }
+            if (modeCheckboxes && prefs.preferredModes) {
+              modeCheckboxes.forEach(function (checkbox) {
+                checkbox.checked = prefs.preferredModes.indexOf(checkbox.value) !== -1;
+              });
+            }
+            if (experienceSelect && prefs.experienceLevel) {
+              experienceSelect.value = prefs.experienceLevel;
+            }
+            if (skillsInput && prefs.skills) {
+              skillsInput.value = prefs.skills.join(', ');
+            }
+            if (minScoreInput) {
+              var val = typeof prefs.minMatchScore === 'number' ? prefs.minMatchScore : 40;
+              minScoreInput.value = String(val);
+              if (minScoreValue) {
+                minScoreValue.textContent = String(val);
+              }
+            }
+
+            if (minScoreInput && minScoreValue) {
+              minScoreInput.addEventListener('input', function (e) {
+                minScoreValue.textContent = e.target.value;
+              });
+            }
+
+            if (saveButton) {
+              saveButton.addEventListener('click', function () {
+                var updated = getDefaultPreferences();
+
+                if (roleInput) {
+                  updated.roleKeywords = parseCommaSeparated(roleInput.value);
+                }
+                if (locationsSelect) {
+                  updated.preferredLocations = Array.prototype
+                    .filter.call(locationsSelect.options, function (opt) { return opt.selected; })
+                    .map(function (opt) { return opt.value; });
+                }
+                if (modeCheckboxes) {
+                  updated.preferredModes = modeCheckboxes
+                    .filter(function (cb) { return cb.checked; })
+                    .map(function (cb) { return cb.value; });
+                }
+                if (experienceSelect) {
+                  updated.experienceLevel = experienceSelect.value || '';
+                }
+                if (skillsInput) {
+                  updated.skills = parseCommaSeparated(skillsInput.value);
+                }
+                if (minScoreInput) {
+                  var parsed = parseInt(minScoreInput.value, 10);
+                  updated.minMatchScore = isNaN(parsed) ? 40 : parsed;
+                }
+
+                savePreferences(updated);
+              });
+            }
+          }
+        },
+        "/saved": {
+          title: "Saved roles",
+          subtitle: "Jobs you've marked for later review.",
+          template: function () {
+            return '<div class="kn-jobs-grid" id="saved-jobs-container"></div>';
+          },
+          onRender: function () {
+            const container = document.getElementById('saved-jobs-container');
+            if (!container) return;
+
+            const savedIds = getSavedJobs();
+            const prefs = getPreferences();
+            const savedJobs = JOB_DATA.filter(function (job) { return savedIds.includes(job.id); });
+
+            if (savedJobs.length === 0) {
+              container.innerHTML = '<div class="kn-card kn-empty"><h2 class="kn-card__title">No saved roles yet</h2><p class="kn-card__body">Save jobs from the dashboard to review them here later.</p></div>';
+              return;
+            }
+
+            container.innerHTML = savedJobs
+              .map(function (job) {
+                var score = computeMatchScore(job, prefs);
+                return renderJobCard(job, false, score);
+              })
+              .join('');
+
+            // Attach event listeners
+            container.querySelectorAll('[data-action="view"]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const jobId = parseInt(btn.getAttribute('data-job-id'));
+                const job = JOB_DATA.find(j => j.id === jobId);
+                if (job) openModal(job);
+              });
+            });
+
+            container.querySelectorAll('[data-action="unsave"]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const jobId = parseInt(btn.getAttribute('data-job-id'));
+                removeSavedJob(jobId);
+                routes['/saved'].onRender();
+              });
+            });
+
+            container.querySelectorAll('[data-action="apply"]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                window.open(btn.getAttribute('data-job-url'), '_blank');
+              });
+            });
+          }
+        },
+        "/digest": {
+          title: "Daily digest",
+          subtitle: "Your personalized 9AM summary of top matching roles.",
+          template: function () {
+            return (
+              '<div id="digest-container" class="kn-digest-container">' +
+              '  <div class="kn-digest-empty">' +
+              '    <h2 class="kn-card__title">No digest for today</h2>' +
+              '    <p class="kn-card__body">Click below to simulate the 9AM trigger and generate your daily digest based on current preferences.</p>' +
+              '    <button id="generate-digest-btn" class="kn-button kn-button--primary">Generate Today\'s 9AM Digest (Simulated)</button>' +
+              '    <div class="kn-simulation-note">Demo Mode: Daily 9AM trigger simulated manually.</div>' +
+              '  </div>' +
+              '</div>'
+            );
+          },
+          onRender: function () {
+            const container = document.getElementById('digest-container');
+            const generateBtn = document.getElementById('generate-digest-btn');
+
+            function getTodayDateString() {
+              const now = new Date();
+              const year = now.getFullYear();
+              const month = String(now.getMonth() + 1).padStart(2, '0');
+              const day = String(now.getDate()).padStart(2, '0');
+              return year + '-' + month + '-' + day;
+            }
+
+            function getDigestKey() {
+              return 'jobTrackerDigest_' + getTodayDateString();
+            }
+
+            function loadDigest() {
+              const key = getDigestKey();
+              const raw = localStorage.getItem(key);
+              return raw ? JSON.parse(raw) : null;
+            }
+
+            function saveDigest(digest) {
+              const key = getDigestKey();
+              localStorage.setItem(key, JSON.stringify(digest));
+            }
+
+            function renderDigest(digest) {
+              if (!container) return;
+
+              const dateStr = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+              if (!digest || digest.jobs.length === 0) {
+                container.innerHTML =
+                  '<div class="kn-digest-empty">' +
+                  '  <h2 class="kn-card__title">No matching roles today</h2>' +
+                  '  <p class="kn-card__body">Based on your preferences, we couldn\'t find any new matches for today. Check again tomorrow!</p>' +
+                  '  <button id="generate-digest-btn" class="kn-button kn-button--secondary">Regenerate (Simulated)</button>' +
+                  '    <div class="kn-simulation-note">Demo Mode: Daily 9AM trigger simulated manually.</div>' +
+                  '</div>';
+
+                const regenBtn = document.getElementById('generate-digest-btn');
+                if (regenBtn) {
+                  regenBtn.addEventListener('click', generateDigest);
+                }
+                return;
+              }
+
+              const jobsHtml = digest.jobs.map(function (item) {
+                return (
+                  '<li class="kn-digest-job">' +
+                  '  <div class="kn-digest-job__info">' +
+                  '    <a href="' + item.job.applyUrl + '" target="_blank" class="kn-digest-job__title">' + item.job.title + '</a>' +
+                  '    <div class="kn-digest-job__company">' + item.job.company + ' • ' + item.job.location + '</div>' +
+                  '    <div class="kn-digest-job__meta">' +
+                  '      <span>' + item.job.experience + '</span>' +
+                  '      <span>•</span>' +
+                  '      <span>' + item.job.mode + '</span>' +
+                  '      <span class="kn-digest-job__score">Match ' + item.score + '%</span>' +
+                  '    </div>' +
+                  '  </div>' +
+                  '  <button class="kn-button kn-button--primary" data-action="apply-digest" data-url="' + item.job.applyUrl + '">Apply</button>' +
+                  '</li>'
+                );
+              }).join('');
+
+              // Recent Updates Section
+              const updates = getRecentStatusUpdates();
+              const validUpdates = updates.map(u => {
+                const job = JOB_DATA.find(j => j.id === u.jobId);
+                return job ? { ...u, job } : null;
+              }).filter(u => u !== null).slice(0, 5); // Show last 5
+
+              let updatesHtml = '';
+              if (validUpdates.length > 0) {
+                updatesHtml =
+                  '<h3 class="kn-digest-section-title">Recent Status Updates</h3>' +
+                  '<ul class="kn-update-list">' +
+                  validUpdates.map(u =>
+                    '<li class="kn-update-item">' +
+                    '  <div class="kn-update-info">' +
+                    '    <span class="kn-update-title">' + u.job.title + '</span>' +
+                    '    <span class="kn-update-company">' + u.job.company + '</span>' +
+                    '  </div>' +
+                    '  <div class="kn-update-meta">' +
+                    '    <span class="kn-update-status" style="color: ' + (u.status === 'Applied' ? '#0056b3' : u.status === 'Rejected' ? '#c0392b' : u.status === 'Selected' ? '#27ae60' : '#666') + '">' + u.status + '</span>' +
+                    '    <span class="kn-update-date">' + formatDaysAgo(Math.floor((new Date() - new Date(u.timestamp)) / (1000 * 60 * 60 * 24))) + '</span>' +
+                    '  </div>' +
+                    '</li>'
+                  ).join('') +
+                  '</ul>';
+              }
+
+              container.innerHTML =
+                '<div class="kn-digest-paper">' +
+                '  <div class="kn-digest-header">' +
+                '    <h2 class="kn-digest-title">Top 10 Jobs For You — 9AM Digest</h2>' +
+                '    <div class="kn-digest-date">' + dateStr + '</div>' +
+                '  </div>' +
+                '  <ul class="kn-digest-list">' +
+                jobsHtml +
+                '  </ul>' +
+                updatesHtml +
+                '  <div class="kn-digest-footer">' +
+                '    This digest was generated based on your preferences.' +
+                '  </div>' +
+                '</div>' +
+                '<div class="kn-digest-actions">' +
+                '  <button id="copy-digest-btn" class="kn-button kn-button--secondary">Copy Digest to Clipboard</button>' +
+                '  <button id="email-digest-btn" class="kn-button kn-button--secondary">Create Email Draft</button>' +
+                '</div>';
+
+              // Attach event listeners
+              container.querySelectorAll('[data-action="apply-digest"]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                  window.open(btn.getAttribute('data-url'), '_blank');
+                });
+              });
+
+              document.getElementById('copy-digest-btn').addEventListener('click', function () {
+                const text = "Top 10 Jobs For You — " + dateStr + "\n\n" +
+                  digest.jobs.map(function (j) {
+                    return j.job.title + " at " + j.job.company + "\n" +
+                      "Location: " + j.job.location + " | Match: " + j.score + "%\n" +
+                      "Apply: " + j.job.applyUrl + "\n";
+                  }).join("\n");
+
+                navigator.clipboard.writeText(text).then(function () {
+                  const btn = document.getElementById('copy-digest-btn');
+                  const originalText = btn.textContent;
+                  btn.textContent = "Copied!";
+                  setTimeout(function () { btn.textContent = originalText; }, 2000);
+                });
+              });
+
+              document.getElementById('email-digest-btn').addEventListener('click', function () {
+                const subject = "My 9AM Job Digest - " + dateStr;
+                const body = "Here are my top job matches for today:\n\n" +
+                  digest.jobs.map(function (j) {
+                    return j.job.title + " at " + j.job.company + "\n" +
+                      "Location: " + j.job.location + " | Match: " + j.score + "%\n" +
+                      "Apply: " + j.job.applyUrl + "\n";
+                  }).join("\n");
+
+                window.location.href = "mailto:?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+              });
+            }
+
+            function generateDigest() {
+              if (!hasPreferences()) {
+                alert("Please set your preferences in the Settings tab first to generate a personalized digest.");
+                return;
+              }
+
+              const prefs = getPreferences();
+
+              // Simulate finding "Top 10"
+              // 1. Calculate scores
+              let scored = JOB_DATA.map(function (job) {
+                return { job: job, score: computeMatchScore(job, prefs) };
+              });
+
+              // 2. Filter must have some match score > 0 to be relevant? Or let's say > 30
+              scored = scored.filter(function (item) { return item.score > 0; });
+
+              // 3. Sort by matchScore desc, then postedDaysAgo asc
+              scored.sort(function (a, b) {
+                if (b.score !== a.score) {
+                  return b.score - a.score;
+                }
+                return a.job.postedDaysAgo - b.job.postedDaysAgo;
+              });
+
+              // 4. Take top 10
+              const top10 = scored.slice(0, 10);
+
+              const digestData = {
+                date: getTodayDateString(),
+                jobs: top10
+              };
+
+              saveDigest(digestData);
+              renderDigest(digestData);
+            }
+
+            // Init
+            const existingDigest = loadDigest();
+            if (existingDigest) {
+              renderDigest(existingDigest);
+            } else if (generateBtn) {
+              generateBtn.addEventListener('click', generateDigest);
+            }
+          }
+        },
+        "/jt/07-test": {
+          title: "Test Checklist",
+          subtitle: "Verify all premium features before shipping.",
+          template: function () {
+            return (
+              '<div id="test-checklist-container"></div>'
+            );
+          },
+          onRender: function () {
+            const container = document.getElementById('test-checklist-container');
+
+            function renderChecklist() {
+              const status = getTestStatus();
+              const passCount = getPassCount();
+              const total = TEST_ITEMS.length;
+              const isPassing = passCount === total;
+
+              const itemsHtml = TEST_ITEMS.map(function (item) {
+                const tipHtml = item.tip ? ('<span class=\"kn-help\" title=\"' + item.tip.replace(/\"/g, '&quot;') + '\">How to test</span>') : '' ;
+                return '<div class="kn-checklist-item">' +
+                  '  <input type="checkbox" id="' + item.id + '" class="kn-checklist-checkbox" ' + (status[item.id] ? 'checked' : '') + '>' +
+                  '  <div class="kn-checklist-text">' +
+                  '    <label for="' + item.id + '" class="kn-checklist-label">' + item.label + '</label>' +
+                  '    ' + tipHtml +
+                  '  </div>' +
+                  '</div>';
+              }).join('');
+
+              container.innerHTML =
+                '<div class="kn-checklist-header">' +
+                '  <div class="kn-test-summary ' + (isPassing ? 'passing' : 'warning') + '">' +
+                '    Tests Passed: ' + passCount + ' / ' + total +
+                '    ' + (!isPassing ? '<span class="kn-test-warning">Resolve all issues before shipping.</span>' : '') +
+                '  </div>' +
+                '  <button id="reset-tests-btn" class="kn-button kn-button--secondary kn-button--tiny">Reset Test Status</button>' +
+                '</div>' +
+                '<div class="kn-checklist-container">' +
+                itemsHtml +
+                '</div>';
+
+              // Event listeners
+              container.querySelectorAll('.kn-checklist-checkbox').forEach(function (cb) {
+                cb.addEventListener('change', function (e) {
+                  setTestStatus(e.target.id, e.target.checked);
+                  renderChecklist();
+                });
+              });
+
+              document.getElementById('reset-tests-btn').addEventListener('click', function () {
+                if (confirm('Are you sure you want to reset all test progress?')) {
+                  resetTestStatus();
+                  renderChecklist();
+                }
+              });
+            }
+
+            renderChecklist();
+          }
+        },
+        "/jt/08-ship": {
+          title: "Ship & Deliver",
+          subtitle: "Finalize the build and verify artifacts.",
+          template: function () {
+            if (isShipLocked()) {
+              return (
+                '<div class="kn-ship-locked">' +
+                '  <div class="kn-ship-locked__icon">🔒</div>' +
+                '  <h2 class="kn-ship-locked__title">Shipment Locked</h2>' +
+                '  <p class="kn-ship-locked__msg">' +
+                '    You must verify all items in the Test Checklist before accessing the shipping controls. ' +
+                '    Quality is our top priority.' +
+                '  </p>' +
+                '  <button class="kn-button kn-button--primary" onclick="window.location.hash=\'#/jt/07-test\'">Go to Test Checklist</button>' +
+                '</div>'
+              );
+            }
+
+            return (
+              '<div class="kn-card">' +
+              '  <h2 class="kn-card__title">Ready to Ship</h2>' +
+              '  <p class="kn-card__body">' +
+              '    All tests passed! The build is ready for deployment.' +
+              '    <br><br>' +
+              '    <strong>Simulated Deployment:</strong><br>' +
+              '    - Minified Assets: OK<br>' +
+              '    - Lint Check: OK<br>' +
+              '    - Unit Tests: 10/10 OK' +
+              '  </p>' +
+              '  <div style="margin-top: 24px;">' +
+              '     <button class="kn-button kn-button--primary">🚀 Trigger Final Build</button>' +
+              '  </div>' +
+              '</div>'
+            );
+          }
+        },
+        "/jt/proof": {
+          title: "Final Proof & Submission",
+          subtitle: "Collect artifacts and verify Project 1 is ready to ship.",
+          template: function () {
+            return (
+              '<div class="kn-card">' +
+              '  <div class="kn-proof-header">' +
+              '    <h2 class="kn-card__title">Project 1 — Job Notification Tracker</h2>' +
+              '    <span id="project-status-badge" class="kn-badge kn-badge--neutral">Not Started</span>' +
+              '  </div>' +
+              '  <div class="kn-card__body">Provide required links and review step completion before exporting your final submission.</div>' +
+              '</div>' +
+              '<div class="kn-workspace">' +
+              '  <div class="kn-workspace__primary">' +
+              '    <div class="kn-card">' +
+              '      <h3 class="kn-card__title">A) Step Completion Summary</h3>' +
+              '      <div id="step-summary" class="kn-steps"></div>' +
+              '    </div>' +
+              '  </div>' +
+              '  <div class="kn-workspace__secondary">' +
+              '    <div class="kn-card">' +
+              '      <h3 class="kn-card__title">B) Artifact Collection Inputs</h3>' +
+              '      <div class="kn-field">' +
+              '        <label class="kn-field__label" for="proof-lovable">Lovable Project Link</label>' +
+              '        <input id="proof-lovable" class="kn-input" type="url" placeholder="https://lovableproject.example" />' +
+              '        <div id="err-lovable" class="kn-error" aria-live="polite"></div>' +
+              '      </div>' +
+              '      <div class="kn-field">' +
+              '        <label class="kn-field__label" for="proof-github">GitHub Repository Link</label>' +
+              '        <input id="proof-github" class="kn-input" type="url" placeholder="https://github.com/owner/repo" />' +
+              '        <div id="err-github" class="kn-error" aria-live="polite"></div>' +
+              '      </div>' +
+              '      <div class="kn-field">' +
+              '        <label class="kn-field__label" for="proof-deploy">Deployed URL (Vercel or equivalent)</label>' +
+              '        <input id="proof-deploy" class="kn-input" type="url" placeholder="https://your-app.vercel.app" />' +
+              '        <div id="err-deploy" class="kn-error" aria-live="polite"></div>' +
+              '      </div>' +
+              '      <div class="kn-card__actions">' +
+              '        <button id="copy-submission" class="kn-button kn-button--primary">Copy Final Submission</button>' +
+              '      </div>' +
+              '      <div id="ship-note" class="kn-ship-note"></div>' +
+              '    </div>' +
+              '  </div>' +
+              '</div>'
+            );
+          },
+          onRender: function () {
+            const PROOF_KEYS = {
+              lovable: 'jtProofLovable',
+              github: 'jtProofGithub',
+              deploy: 'jtProofDeploy'
+            };
+            function isValidUrl(str) {
+              try {
+                const u = new URL(str);
+                return u.protocol === 'http:' || u.protocol === 'https:';
+              } catch (e) { return false; }
+            }
+            function setLink(key, val) {
+              localStorage.setItem(key, val);
+            }
+            function getLink(key) {
+              return localStorage.getItem(key) || '';
+            }
+            function getTodayDateStringLocal() {
+              const now = new Date();
+              const y = now.getFullYear();
+              const m = String(now.getMonth() + 1).padStart(2, '0');
+              const d = String(now.getDate()).padStart(2, '0');
+              return y + '-' + m + '-' + d;
+            }
+            function hasTodayDigest() {
+              const todayKey = 'jobTrackerDigest_' + getTodayDateStringLocal();
+              return !!localStorage.getItem(todayKey);
+            }
+            function allTestsPassed() {
+              return getPassCount() === 10;
+            }
+            function linksProvided() {
+              const l = getLink(PROOF_KEYS.lovable);
+              const g = getLink(PROOF_KEYS.github);
+              const d = getLink(PROOF_KEYS.deploy);
+              return isValidUrl(l) && isValidUrl(g) && isValidUrl(d);
+            }
+            function computeProjectStatus() {
+              const tests = allTestsPassed();
+              const links = linksProvided();
+              if (tests && links) return 'Shipped';
+              if (!tests && !links) return 'Not Started';
+              return 'In Progress';
+            }
+            function statusBadgeClass(status) {
+              if (status === 'Shipped') return 'kn-badge--shipped';
+              if (status === 'In Progress') return 'kn-badge--progress';
+              return 'kn-badge--neutral';
+            }
+            function renderStatusBadge() {
+              const badge = document.getElementById('project-status-badge');
+              const status = computeProjectStatus();
+              if (badge) {
+                badge.textContent = status;
+                badge.className = 'kn-badge ' + statusBadgeClass(status);
+              }
+              const note = document.getElementById('ship-note');
+              if (note) {
+                if (status === 'Shipped') {
+                  note.textContent = 'Project 1 Shipped Successfully.';
+                } else {
+                  note.textContent = '';
+                }
+              }
+            }
+            function stepRow(label, ok) {
+              const badge = ok ? '<span class="kn-badge kn-badge--shipped">Completed</span>' : '<span class="kn-badge kn-badge--neutral">Pending</span>';
+              return '<div class="kn-step"><span class="kn-step__label">' + label + '</span>' + badge + '</div>';
+            }
+            function renderSteps() {
+              const container = document.getElementById('step-summary');
+              if (!container) return;
+              const stepsHtml = [
+                stepRow('Preferences saved', hasPreferences()),
+                stepRow('Match scoring enabled', hasPreferences()),
+                stepRow('“Show only matches” toggle available', hasPreferences()),
+                stepRow('Saved jobs persist', (getSavedJobs() || []).length > 0),
+                stepRow('Status updates persist', (getRecentStatusUpdates() || []).length > 0),
+                stepRow('Daily digest generated today', hasTodayDigest()),
+                stepRow('Test checklist complete', allTestsPassed()),
+                stepRow('All artifact links provided', linksProvided())
+              ].join('');
+              container.innerHTML = stepsHtml;
+            }
+            function initInputs() {
+              const lovable = document.getElementById('proof-lovable');
+              const github = document.getElementById('proof-github');
+              const deploy = document.getElementById('proof-deploy');
+              const errL = document.getElementById('err-lovable');
+              const errG = document.getElementById('err-github');
+              const errD = document.getElementById('err-deploy');
+              if (lovable) lovable.value = getLink(PROOF_KEYS.lovable);
+              if (github) github.value = getLink(PROOF_KEYS.github);
+              if (deploy) deploy.value = getLink(PROOF_KEYS.deploy);
+              function wire(input, errEl, key) {
+                if (!input) return;
+                input.addEventListener('blur', function (e) {
+                  const v = (e.target.value || '').trim();
+                  if (!v) {
+                    errEl.textContent = '';
+                    localStorage.removeItem(key);
+                    renderSteps();
+                    renderStatusBadge();
+                    return;
+                  }
+                  if (!isValidUrl(v)) {
+                    errEl.textContent = 'Enter a valid URL starting with http(s)://';
+                    return;
+                  }
+                  errEl.textContent = '';
+                  setLink(key, v);
+                  renderSteps();
+                  renderStatusBadge();
+                });
+              }
+              wire(lovable, errL, PROOF_KEYS.lovable);
+              wire(github, errG, PROOF_KEYS.github);
+              wire(deploy, errD, PROOF_KEYS.deploy);
+            }
+            function copySubmission() {
+              const l = getLink(PROOF_KEYS.lovable) || '';
+              const g = getLink(PROOF_KEYS.github) || '';
+              const d = getLink(PROOF_KEYS.deploy) || '';
+              const text =
+'------------------------------------------\n' +
+'Job Notification Tracker — Final Submission\n\n' +
+'Lovable Project:\n' + l + '\n\n' +
+'GitHub Repository:\n' + g + '\n\n' +
+'Live Deployment:\n' + d + '\n\n' +
+'Core Features:\n' +
+'- Intelligent match scoring\n' +
+'- Daily digest simulation\n' +
+'- Status tracking\n' +
+'- Test checklist enforced\n' +
+'------------------------------------------\n';
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(function () {
+                  showToast('Final submission copied');
+                }).catch(function () {
+                  fallbackCopy(text);
+                });
+              } else {
+                fallbackCopy(text);
+              }
+            }
+            function fallbackCopy(text) {
+              const ta = document.createElement('textarea');
+              ta.value = text;
+              document.body.appendChild(ta);
+              ta.select();
+              try { document.execCommand('copy'); showToast('Final submission copied'); } catch (e) {}
+              document.body.removeChild(ta);
+            }
+            const copyBtn = document.getElementById('copy-submission');
+            if (copyBtn) {
+              copyBtn.addEventListener('click', function () {
+                copySubmission();
+              });
+            }
+            renderSteps();
+            renderStatusBadge();
+            initInputs();
+          }
+        },
+        "/proof": {
+          title: "Proof of tracking",
+          subtitle: "Use this space to collect artifacts that demonstrate this tracker is behaving as expected.",
+          template: function () {
+            return (
+              '<div class="kn-card kn-empty">' +
+              '  <h2 class="kn-card__title">Artifacts will appear here</h2>' +
+              '  <p class="kn-card__body">In the next step, this page will gather screenshots, logs, and confirmations for your build.</p>' +
+              "</div>"
+            );
+          },
+        },
+      };
+
+      const titleEl = document.getElementById("route-title");
+      const subtitleEl = document.getElementById("route-subtitle");
+      const contentEl = document.getElementById("route-content");
+      const navLinks = Array.from(document.querySelectorAll(".kn-nav__link"));
+      const navToggle = document.querySelector(".kn-nav-toggle");
+      const nav = document.querySelector(".kn-nav");
+
+      function getPathFromHash() {
+        const hash = window.location.hash || "#/dashboard";
+        const path = hash.replace(/^#/, "");
+        return path || "/dashboard";
+      }
+
+      function renderRoute() {
+        let path = getPathFromHash();
+        if (path === "/") {
+          path = "/dashboard";
+          window.location.hash = "#/dashboard";
+        }
+        const route = routes[path] || routes["/dashboard"];
+
+        if (titleEl) {
+          titleEl.textContent = route.title;
+        }
+        if (subtitleEl) {
+          subtitleEl.textContent = route.subtitle;
+        }
+        if (contentEl && typeof route.template === "function") {
+          contentEl.innerHTML = route.template();
+
+          const cta = contentEl.querySelector('[data-cta="start-tracking"]');
+          if (cta) {
+            cta.addEventListener("click", function () {
+              window.location.hash = "#/settings";
+            });
+          }
+
+          // Call onRender if it exists
+          if (typeof route.onRender === "function") {
+            route.onRender();
+          }
+        }
+
+        navLinks.forEach((link) => {
+          const linkPath = link.getAttribute("data-route");
+          if (linkPath === path || (path === "/" && linkPath === "/dashboard")) {
+            link.classList.add("kn-nav__link--active");
+          } else {
+            link.classList.remove("kn-nav__link--active");
+          }
+        });
+      }
+
+      window.addEventListener("hashchange", renderRoute);
+      window.addEventListener("load", renderRoute);
+
+      // Modal close handlers
+      const modal = document.getElementById('job-modal');
+      const modalClose = document.querySelector('.kn-modal__close');
+      const modalOverlay = document.querySelector('.kn-modal__overlay');
+
+      if (modalClose) {
+        modalClose.addEventListener('click', closeModal);
+      }
+
+      if (modalOverlay) {
+        modalOverlay.addEventListener('click', closeModal);
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal && modal.classList.contains('kn-modal--open')) {
+          closeModal();
+        }
+      });
+
+      if (navToggle && nav) {
+        navToggle.addEventListener("click", () => {
+          const isOpen = nav.classList.toggle("kn-nav--open");
+          navToggle.setAttribute("aria-expanded", String(isOpen));
+        });
+      }
+    })();
+  </script>
+</body>
+
+</html>
